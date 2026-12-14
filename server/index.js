@@ -4,10 +4,7 @@ const cors = require("cors");
 const connectMongoDB = require('./config/database');
 const passport = require('./config/passport');
 
-const authRoutes = require('./routes/auth');
-const courseRoutes = require('./routes/courses');
-const userRoutes = require('./routes/users');
-const reviewRoutes = require('./routes/reviews');
+const routes = require('./routes/index.route');
 
 const app = express();
 
@@ -36,10 +33,7 @@ app.use(passport.session());
 connectMongoDB();
 
 // Routes
-app.use('/auth', authRoutes);
-app.use('/api/course', courseRoutes);
-app.use('/api/profile', userRoutes);
-app.use('/api/review', reviewRoutes);
+app.use(routes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
