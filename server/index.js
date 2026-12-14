@@ -1,7 +1,7 @@
 const express = require("express");
 const session = require("express-session");
 const cors = require("cors");
-const connectMongoDB = require('./config/database');
+const { connectDatabase } = require('./config/database');
 const passport = require('./config/passport');
 
 const routes = require('./routes/index.route');
@@ -10,14 +10,14 @@ const app = express();
 
 // Middleware
 app.use(cors({
-  origin: 'http://localhost:5173',
+  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   credentials: true
 }));
 app.use(express.static('public'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(session({
-  secret: "your_session_secret",
+  secret: process.env.SESSION_SECRET || 'local-development-session-secret',
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -29,13 +29,17 @@ app.use(session({
 app.use(passport.initialize());
 app.use(passport.session());
 
-// Connect to MongoDB
-connectMongoDB();
-
 // Routes
 app.use(routes);
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log("Listening on port " + PORT);
-});
+connectDatabase()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log('Listening on port ' + PORT);
+    });
+  })
+  .catch((error) => {
+    console.error('Error connecting to MySQL:', error);
+    process.exitCode = 1;
+  });

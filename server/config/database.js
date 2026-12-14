@@ -1,19 +1,23 @@
-const mongoose = require("mongoose");
-const dotenv = require("dotenv");
+const dotenv = require('dotenv');
+const { Sequelize } = require('sequelize');
 
 dotenv.config();
 
-const connectMongoDB = async () => {
-  try {
-    const uri = process.env.MONGODB_URI;
-    if (!uri) {
-      throw new Error("MONGODB_URI is not defined in the environment variables");
-    }
-    await mongoose.connect(uri);
-    console.log("db connected");
-  } catch (error) {
-    console.log("Error connecting to MongoDB:", error);
+const sequelize = new Sequelize(
+  process.env.MYSQL_DATABASE || 'rianraidee',
+  process.env.MYSQL_USER || 'root',
+  process.env.MYSQL_PASSWORD || '',
+  {
+    host: process.env.MYSQL_HOST || '127.0.0.1',
+    port: Number(process.env.MYSQL_PORT || 3306),
+    dialect: 'mysql',
+    logging: false
   }
-};
+);
 
-module.exports = connectMongoDB;
+async function connectDatabase() {
+  await sequelize.authenticate();
+  console.log(`MySQL connected to ${process.env.MYSQL_DATABASE || 'rianraidee'}`);
+}
+
+module.exports = { sequelize, connectDatabase };

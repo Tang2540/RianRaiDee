@@ -1,24 +1,18 @@
 const passport = require('passport');
-const User = require('../models/users');
+const { User } = require('../models');
 const bcrypt = require('bcrypt');
 
 async function register(req, res) {
   const { displayName, email, password } = req.body;
   try {
-    const existedEmail = await User.findOne({ username: email });
-    const existedName = await User.findOne({ display_name: displayName });
-    if (existedEmail) return res.status(400).send('à¸­à¸µà¹€à¸¡à¸¥à¸™à¸µà¹‰à¹„à¸”à¹‰à¸–à¸¹à¸à¹ƒà¸Šà¹‰à¸‡à¸²à¸™à¹à¸¥à¹‰à¸§');
-    if (existedName) return res.status(400).send('à¸Šà¸·à¹ˆà¸­à¸™à¸µà¹‰à¸–à¸¹à¸à¹ƒà¸Šà¹‰à¸‡à¸²à¸™à¹à¸¥à¹‰à¸§');
-
+    if (await User.findOne({ where: { username: email } })) return res.status(400).send('Email is already in use');
+    if (await User.findOne({ where: { display_name: displayName } })) return res.status(400).send('Display name is already in use');
     const hashedPassword = await bcrypt.hash(password, 10);
     await User.create({ username: email, display_name: displayName, password: hashedPassword });
     res.status(201).send('User registered successfully');
   } catch (err) {
-    if (err.code === 11000) {
-      res.status(400).json({ err_msg: 'Username or email already exists' });
-    } else {
-      res.status(500).send('Error registering user');
-    }
+    if (err.name === 'SequelizeUniqueConstraintError') return res.status(400).json({ err_msg: 'Username or email already exists' });
+    res.status(500).send('Error registering user');
   }
 }
 
@@ -39,9 +33,7 @@ function googleLogin(req, res, next) {
 
 function googleCallback(req, res, next) {
   passport.authenticate('google', {
-    access_type: 'offline',
-    scope: ['email', 'profile'],
-    failureRedirect: '/login',
+    access_type: 'offline', scope: ['email', 'profile'], failureRedirect: '/login',
     successRedirect: 'http://localhost:5173'
   })(req, res, next);
 }

@@ -1,24 +1,24 @@
-const Course = require('../models/course');
-const Review = require('../models/reviews');
-const { ObjectId } = require('mongoose').Types;
+const { Op } = require('sequelize');
+const { Course, Review, User } = require('../models');
 
 async function listCourses(req, res) {
-  const courses = await Course.find({});
-  res.send(courses);
+  res.send(await Course.findAll());
 }
 
 async function getSuggestions(req, res) {
   const { q } = req.query;
   if (!q || q.length <= 2) return res.send([]);
-
   try {
-    const courses = await Course.find({
-      $or: [
-        { name: { $regex: q, $options: 'i' } },
-        { course_id: { $regex: q, $options: 'i' } }
-      ]
-    }).limit(5);
-    res.send(courses.map(course => ({ type: 'course', ...course.toObject() })));
+    const courses = await Course.findAll({
+      where: {
+        [Op.or]: [
+          { name: { [Op.like]: `%${q}%` } },
+          { course_id: { [Op.like]: `%${q}%` } }
+        ]
+      },
+      limit: 5
+    });
+    res.send(courses.map(course => ({ type: 'course', ...course.toJSON() })));
   } catch (error) {
     console.error('Error querying database:', error);
     if (!res.headersSent) res.status(500).json({ error: 'An error occurred while fetching suggestions' });
@@ -26,19 +26,11 @@ async function getSuggestions(req, res) {
 }
 
 async function getCourse(req, res) {
-  const { id } = req.params;
-  const course = await Course.findById(id);
-  const review = await Review.aggregate([
-    { $match: { course_id: new ObjectId(id) } },
-    { $lookup: { from: 'users', localField: 'user_id', foreignField: '_id', as: 'user' } },
-    { $unwind: '$user' },
-    {
-      $project: {
-        course_id: 1, user_id: 1, content: 1, grade: 1, sec: 1, year: 1, publish_date: 1,
-        'user.display_name': 1, 'user.picture': 1
-      }
-    }
-  ]);
+  const course = await Course.findByPk(req.params.id);
+  const review = await Review.findAll({
+    where: { course_id: req.params.id },
+    include: [{ model: User, as: 'user', attributes: ['display_name', 'picture'] }]
+  });
   res.send({ course, review });
 }
 

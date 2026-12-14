@@ -1,26 +1,17 @@
-const Review = require('../models/reviews');
-const User = require('../models/users');
-const Course = require('../models/course');
-const { ObjectId } = require('mongoose').Types;
+const { Review, User, Course } = require('../models');
 
 async function createReview(req, res) {
   const { username, content, grade, sec, year, publish_date } = req.body;
   const { id } = req.params;
   try {
-    const user = await User.findOne({ username });
+    const user = await User.findOne({ where: { username } });
+    if (!user) return res.status(404).send({ message: 'User not found' });
     await Review.create({ course_id: id, user_id: user._id, content, grade, sec, year, publish_date });
-    const course = await Course.findById(id);
-    const review = await Review.aggregate([
-      { $match: { course_id: new ObjectId(id) } },
-      { $lookup: { from: 'users', localField: 'user_id', foreignField: '_id', as: 'user' } },
-      { $unwind: '$user' },
-      {
-        $project: {
-          _id: 1, user_id: 1, course_id: 1, content: 1, grade: 1, sec: 1, year: 1, publish_date: 1,
-          'user.display_name': 1, 'user.picture': 1
-        }
-      }
-    ]);
+    const course = await Course.findByPk(id);
+    const review = await Review.findAll({
+      where: { course_id: id },
+      include: [{ model: User, as: 'user', attributes: ['display_name', 'picture'] }]
+    });
     res.status(201).send({ course, review });
   } catch (err) {
     res.status(500).send(err);
