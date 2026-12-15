@@ -11,6 +11,9 @@ const sequelize = new Sequelize(
     host: process.env.MYSQL_HOST || '127.0.0.1',
     port: Number(process.env.MYSQL_PORT || 3306),
     dialect: 'mysql',
+    dialectOptions: {
+      allowPublicKeyRetrieval: 'true',
+    },
     logging: false
   }
 );

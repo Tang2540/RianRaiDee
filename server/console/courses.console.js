@@ -6,7 +6,7 @@ async function listCourses(req, res) {
 }
 
 async function getSuggestions(req, res) {
-  const { q } = req.query;
+  const { q } = req.validatedQuery || req.query;
   if (!q || q.length <= 2) return res.send([]);
   try {
     const courses = await Course.findAll({
