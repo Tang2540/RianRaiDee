@@ -33,7 +33,7 @@ async function uploadProfilePicture(req, res) {
   if (!req.isAuthenticated()) return res.status(401).json({ error: 'User not authenticated' });
   if (!req.file) return res.status(400).json({ error: 'No image file uploaded' });
   try {
-    await User.update({ picture: req.file.filename }, { where: { _id: req.user._id } });
+    await User.update({ picture: req.file.key }, { where: { _id: req.user._id } });
     res.json({ message: 'Profile picture updated successfully' });
   } catch (error) {
     console.error('Error updating profile picture:', error);
