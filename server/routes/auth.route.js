@@ -20,7 +20,7 @@ const router = express.Router();
 router.post('/register', validate(registerSchema), register);
 router.post('/login', validate(loginSchema), login);
 router.get('/google', googleLogin);
-router.get('/auth/google/callback', googleCallback);
+router.get('/google/callback', googleCallback);
 router.post('/logout', requireAuth, logout);
 
 module.exports = router;

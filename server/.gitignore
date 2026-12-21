@@ -1,3 +1,4 @@
 seeds/
 *.env
 log.txt
+*.py
