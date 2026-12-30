@@ -18,8 +18,9 @@ function Setting() {
       if (user) {
         try {
           const res = await axios.post(
-            "http://localhost:3000/upload",
-            formData
+            "http://localhost:3000/api/profile/upload",
+            formData,
+            { withCredentials: true }
           );
           if (res.data.Status === "Success") {
             console.log("succeed");
